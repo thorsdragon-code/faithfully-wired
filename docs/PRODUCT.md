@@ -303,8 +303,10 @@ Likely primary destinations:
 - Home
 - Journal
 - Church
-- History or Returns
+- History
 - Settings
+
+History is the navigation and screen label. Returns remains the product concept for recognizing renewed engagement without streaks.
 
 Navigation should be recognizable and predictable.
 

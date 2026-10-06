@@ -162,8 +162,10 @@ Preferred primary navigation:
 - Home
 - Journal
 - Church
-- Returns
+- History
 - Settings
+
+History is the navigation and screen label. Returns remains the product concept for recognizing renewed engagement without streaks.
 
 Use familiar platform conventions.
 
