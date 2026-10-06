@@ -1,16 +1,16 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ActionButton } from '@/components/action-button';
 import { AppText } from '@/components/app-text';
 import { Screen } from '@/components/screen';
+import { capacityOptions, type Capacity } from '@/features/capacity/capacity';
 import { CapacityOption } from '@/features/capacity/capacity-option';
 import { borders, colors, spacing } from '@/theme/tokens';
 
-const capacityOptions = ['Very little', 'I can engage', 'I want to go deeper'] as const;
-type Capacity = (typeof capacityOptions)[number];
-
 export function HomeScreen() {
-  // This choice lives only in this mounted screen, never in storage or route params.
+  // Selection stays on Home until the user explicitly begins a practice.
   const [capacity, setCapacity] = useState<Capacity | null>(null);
 
   return (
@@ -33,14 +33,20 @@ export function HomeScreen() {
         style={styles.options}>
         {capacityOptions.map((option, index) => (
           <CapacityOption
-            key={option}
-            label={option}
-            selected={capacity === option}
-            isTabStop={capacity === option || (capacity === null && index === 0)}
-            onSelect={() => setCapacity(option)}
+            key={option.id}
+            label={option.label}
+            selected={capacity === option.id}
+            isTabStop={capacity === option.id || (capacity === null && index === 0)}
+            onSelect={() => setCapacity(option.id)}
           />
         ))}
       </View>
+      {capacity ? (
+        <ActionButton
+          label="Begin today’s practice"
+          onPress={() => router.navigate({ pathname: '/practice', params: { capacity } })}
+        />
+      ) : null}
       <AppText variant="supporting" tone="secondary">
         Your capacity is not a measure of your faithfulness. You can change your choice at any time.
       </AppText>

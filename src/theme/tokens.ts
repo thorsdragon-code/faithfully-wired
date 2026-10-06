@@ -7,6 +7,7 @@ export const colors = {
   text: '#302F2A',
   textSecondary: '#64645B',
   accent: '#405B50',
+  onAccent: '#FFFCF7',
   selected: '#E8EEE7',
   pressed: '#EDEAE2',
   border: '#D8D5CB',

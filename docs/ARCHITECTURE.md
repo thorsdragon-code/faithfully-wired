@@ -280,6 +280,15 @@ Placeholder content is acceptable during early development.
 
 The local MVP should not require a network connection for its core demonstration flow.
 
+## Today's Practice prototype (Milestone 2)
+
+- The root stack contains the existing `(tabs)` group and `/practice`. Grouping does not change the five tab URLs. Practice opens above the tabs and leaves Home's capacity selection mounted.
+- Home passes only a validated capacity identifier in route parameters, after an explicit Begin action. Missing or invalid identifiers lead back to Home to choose; they do not silently choose a capacity.
+- `src/features/practice` owns the ordered steps and screen-local session state. Responses survive backward/forward movement and finishing, so the completion screen can show a reflection summary for manual screenshots. The summary displays non-empty answers verbatim in practice order, alongside the passage reference, translation, and capacity. Responses are discarded when the session is left, including returning Home. No responses enter route parameters, storage, logs, or a network request.
+- Step data distinguishes Scripture, explanatory context, reflection prompts, and prayer prompts. User responses are separate state keyed by step ID.
+- `scripture.ts` provides the public-domain World English Bible text of Matthew 11:28–30 through `getScripturePassage`, with publisher and licensing URLs. UI components receive passage data so the fixture lookup can later be replaced by an approved Scripture provider.
+- Each step resets the scroll position and places accessibility focus on its heading. Practice uses the shared screen's keyboard avoidance and full safe-area insets; the tab screens retain their existing layout.
+
 ---
 
 # Data Modeling Principles
