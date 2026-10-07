@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { isCapacity } from '@/features/capacity/capacity';
 import { PracticeScreen } from '@/features/practice/practice-screen';
+import { parseSessionId } from '@/features/practice/session-types';
 
 export default function PracticeRoute() {
-  const { capacity } = useLocalSearchParams<{ capacity?: string | string[] }>();
-  const selectedCapacity = isCapacity(capacity) ? capacity : null;
+  const { sessionId } = useLocalSearchParams<{ sessionId?: string | string[] }>();
+  const id = parseSessionId(sessionId);
 
-  return <PracticeScreen key={selectedCapacity ?? 'unselected'} capacity={selectedCapacity} />;
+  return <PracticeScreen key={id ?? 'missing'} sessionId={id} />;
 }

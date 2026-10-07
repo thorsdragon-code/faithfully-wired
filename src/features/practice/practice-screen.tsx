@@ -1,51 +1,67 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Keyboard, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { AppText } from '@/components/app-text';
 import { Screen } from '@/components/screen';
-import { capacityOptions, type Capacity } from '@/features/capacity/capacity';
-import { practiceSteps } from '@/features/practice/practice-content';
+import { capacityOptions } from '@/features/capacity/capacity';
+import { getPracticeContent } from '@/features/practice/practice-catalog';
 import { PracticeHeading } from '@/features/practice/practice-heading';
 import { ReflectionInput } from '@/features/practice/reflection-input';
 import { ReflectionSummary } from '@/features/practice/reflection-summary';
 import { getScripturePassage } from '@/features/practice/scripture';
 import { ScriptureBlock } from '@/features/practice/scripture-block';
+import type { SessionDetail } from '@/features/practice/session-types';
+import { usePracticeSession } from '@/features/practice/use-practice-session';
+import { practiceRepository } from '@/lib/database/repository';
 import { spacing } from '@/theme/tokens';
 
-function returnHome() {
-  Keyboard.dismiss();
-  router.dismissTo('/');
-}
+export function PracticeScreen({ sessionId }: { sessionId: number | null }) {
+  const [detail, setDetail] = useState<SessionDetail | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-export function PracticeScreen({ capacity }: { capacity: Capacity | null }) {
-  const [stepIndex, setStepIndex] = useState(0);
-  const [responses, setResponses] = useState<Record<string, string>>({});
-  const [finished, setFinished] = useState(false);
+  useEffect(() => {
+    let current = true;
+    async function load() {
+      try {
+        if (!sessionId) throw new Error('Missing session.');
+        const saved = await practiceRepository.getSession(sessionId);
+        if (!saved) throw new Error('Session not found.');
+        const content = getPracticeContent(saved.session.contentId, saved.session.capacity);
+        if (!content.steps.some((step) => step.id === saved.session.currentStepId)) throw new Error('Unavailable step.');
+        if (!current) return;
+        await practiceRepository.resumeSession(sessionId);
+        if (current) setDetail(saved);
+      } catch {
+        if (current) setError(true);
+      }
+    }
+    void load();
+    return () => { current = false; };
+  }, [sessionId, attempt]);
 
-  function finish() {
-    Keyboard.dismiss();
-    setFinished(true);
-  }
-
-  function moveTo(index: number) {
-    Keyboard.dismiss();
-    setStepIndex(index);
-  }
-
-  if (!capacity) {
+  if (!detail) {
     return (
       <Screen includeBottomInset>
         <PracticeHeading>Today’s Practice</PracticeHeading>
-        <AppText>Choose your capacity on Home to begin today’s practice.</AppText>
-        <ActionButton label="Return Home" onPress={returnHome} />
+        <AppText accessibilityLiveRegion="polite">
+          {error ? 'This practice could not be opened. You can try again or return Home.' : 'Opening your practice…'}
+        </AppText>
+        {error ? <ActionButton label="Try again" onPress={() => { setError(false); setAttempt((n) => n + 1); }} /> : null}
+        <ActionButton label="Return Home" variant="quiet" onPress={() => router.dismissTo('/')} />
       </Screen>
     );
   }
 
-  const steps = practiceSteps[capacity];
-  const capacityLabel = capacityOptions.find((option) => option.id === capacity)!.label;
+  return <SavedPractice detail={detail} />;
+}
+
+function SavedPractice({ detail }: { detail: SessionDetail }) {
+  const { steps, stepIndex, responses, finished, busy, saveError, updateResponse,
+    autosave, moveTo, finish, returnHome } = usePracticeSession(detail);
+  const capacityLabel = capacityOptions.find((option) => option.id === detail.session.capacity)!.label;
 
   if (finished) {
     return (
@@ -74,6 +90,7 @@ export function PracticeScreen({ capacity }: { capacity: Capacity | null }) {
             label="‹ Leave"
             accessibilityLabel="Leave practice and return Home"
             variant="quiet"
+            disabled={busy}
             onPress={returnHome}
           />
         </View>
@@ -101,24 +118,32 @@ export function PracticeScreen({ capacity }: { capacity: Capacity | null }) {
             stepTitle={step.title}
             prompt={step.prompt}
             value={responses[step.id] ?? ''}
-            onChangeText={(value) => setResponses((current) => ({ ...current, [step.id]: value }))}
+            onChangeText={(value) => updateResponse(step.id, value)}
+            onBlur={() => { void autosave(); }}
+            editable={!busy}
           />
         </View>
       ) : null}
 
+      {saveError ? (
+        <AppText accessibilityRole="alert">Couldn’t save yet. Your writing is still here. Please try again.</AppText>
+      ) : null}
+      {busy ? <AppText variant="supporting" accessibilityLiveRegion="polite">Saving on this device…</AppText> : null}
       <View style={styles.navigation}>
         <ActionButton
           label={next ? `Continue to ${next.title}` : 'Finish for today'}
-          onPress={next ? () => moveTo(stepIndex + 1) : finish}
+          disabled={busy}
+          onPress={next ? () => { void moveTo(stepIndex + 1); } : () => { void finish('final'); }}
         />
         {previous ? (
           <ActionButton
             label={`Back to ${previous.title}`}
             variant="secondary"
+            disabled={busy}
             onPress={() => moveTo(stepIndex - 1)}
           />
         ) : null}
-        {next ? <ActionButton label="Finish here for today" variant="quiet" onPress={finish} /> : null}
+        {next ? <ActionButton label="Finish here for today" variant="quiet" disabled={busy} onPress={() => { void finish('chosen'); }} /> : null}
       </View>
     </Screen>
   );

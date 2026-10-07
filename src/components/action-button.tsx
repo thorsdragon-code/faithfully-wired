@@ -9,6 +9,7 @@ type ActionButtonProps = {
   accessibilityLabel?: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'quiet';
+  disabled?: boolean;
 };
 
 export function ActionButton({
@@ -16,6 +17,7 @@ export function ActionButton({
   accessibilityLabel = label,
   onPress,
   variant = 'primary',
+  disabled = false,
 }: ActionButtonProps) {
   const [focused, setFocused] = useState(false);
   const primary = variant === 'primary';
@@ -24,6 +26,8 @@ export function ActionButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}

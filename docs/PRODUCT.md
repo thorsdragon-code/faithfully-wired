@@ -308,6 +308,10 @@ Likely primary destinations:
 
 History is the navigation and screen label. Returns remains the product concept for recognizing renewed engagement without streaks.
 
+In Milestone 3, History records device-local practice sessions, newest first. It records engagement; it does not grade it. Finishing at any point creates the same kind of saved reflection. Leaving preserves a practice with a Continue action. Before beginning another practice, the user may resume the most recently active practice or start a new one; older practices remain stored.
+
+Saved reflection details show the passage reference, translation, capacity, and the user's own responses. A later follow-up note stays separate. Deliberately editing a saved response keeps its original available. There are no Returns counts, scores, streaks, missing-step labels, deletion controls, or synchronization in this milestone. The broader Returns concept remains unresolved and unchanged.
+
 Navigation should be recognizable and predictable.
 
 Do not add destinations unless they support an approved MVP requirement.

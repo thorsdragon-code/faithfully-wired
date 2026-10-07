@@ -280,14 +280,38 @@ Placeholder content is acceptable during early development.
 
 The local MVP should not require a network connection for its core demonstration flow.
 
-## Today's Practice prototype (Milestone 2)
+## Today's Practice and local History (Milestone 3)
 
-- The root stack contains the existing `(tabs)` group and `/practice`. Grouping does not change the five tab URLs. Practice opens above the tabs and leaves Home's capacity selection mounted.
-- Home passes only a validated capacity identifier in route parameters, after an explicit Begin action. Missing or invalid identifiers lead back to Home to choose; they do not silently choose a capacity.
-- `src/features/practice` owns the ordered steps and screen-local session state. Responses survive backward/forward movement and finishing, so the completion screen can show a reflection summary for manual screenshots. The summary displays non-empty answers verbatim in practice order, alongside the passage reference, translation, and capacity. Responses are discarded when the session is left, including returning Home. No responses enter route parameters, storage, logs, or a network request.
+- The root stack contains the existing `(tabs)` group, `/practice`, and `/reflection`. Practice and saved reflection detail open above the tabs. Grouping does not change the five tab URLs.
+- Home creates a SQLite session after the explicit Begin action and passes only its validated numeric `sessionId` in route parameters. If a non-completed session exists, an accessible screen offers Resume previous practice or Start new practice. Older sessions are kept. No reflection or prayer text enters route parameters, logs, or network requests.
+- `src/features/practice` owns content and the open editor's React state. `use-practice-session.ts` debounces response writes by 500 ms, saves on blur and app backgrounding, and awaits saves before step changes, leaving (including navigation Back), and finishing. A failed navigation save leaves the editor and its text available for retry. Abrupt process termination can still interrupt a pending write; this is not a guarantee against every last-keystroke loss.
+- `src/features/history` reads persisted sessions on focus and uses a virtualized list. Completion summaries show only non-empty responses verbatim in practice order. Saved reflection detail uses stored prompt/step snapshots rather than depending on the current practice content.
 - Step data distinguishes Scripture, explanatory context, reflection prompts, and prayer prompts. User responses are separate state keyed by step ID.
 - `scripture.ts` provides the public-domain World English Bible text of Matthew 11:28–30 through `getScripturePassage`, with publisher and licensing URLs. UI components receive passage data so the fixture lookup can later be replaced by an approved Scripture provider.
 - Each step resets the scroll position and places accessibility focus on its heading. Practice uses the shared screen's keyboard avoidance and full safe-area insets; the tab screens retain their existing layout.
+
+### SQLite and migrations
+
+- Expo SDK 57 uses `expo-sqlite` 57.0.4, installed with `npx expo install expo-sqlite`; it is available in Expo Go. There is no ORM or global state library.
+- `src/lib/database/database.ts` lazily opens `faithfully-wired.db` and runs `schema.ts`. `PRAGMA user_version` is currently **1**. Future versions add ordered, transactional migrations; do not recreate the database to migrate it. A newer unknown schema is refused without deleting data.
+- Foreign keys, WAL, and a busy timeout are enabled. All repository reads and writes share one serial queue: Expo's non-exclusive async transactions must not accidentally include unrelated queries. User text is always bound as SQL parameters. Raw SQL stays inside `src/lib/database`.
+- `practice_sessions`: ID, started/updated/completed timestamps, capacity, Scripture reference, translation, content ID, internal status, stable current step ID, and optional internal completion reason (`chosen` or `final`). Both completion reasons produce the same visible saved-practice treatment. `active` and `unfinished` are both resumable; History uses Continue rather than exposing status terminology.
+- `practice_responses`: session/step IDs, step kind and label, prompt snapshot, ordering, original text, and timestamps. During an open practice this text is an editable draft; completion freezes it as the original. Late autosaves cannot alter a completed original.
+- `response_revisions`: response ID, text, and creation timestamp. Only deliberate Save changes appends a revision; identical saves are no-ops. Detail displays the latest revision and offers View original response. All previous revisions remain stored, without a version-control UI.
+- `follow_up_reflections`: one optional editable note per completed session, with its own timestamps. Saving it changes neither the session metadata nor original responses.
+- No deletion API or UI is implemented in this milestone.
+
+### Stable content
+
+`practice-catalog.ts` resolves the explicit `matthew-11-28-30-web-v1` identifier. Keep that version's steps, prompts, and passage available when introducing future content versions. Never repoint an old identifier to incompatible content. Unknown content or step IDs cannot silently resume a different practice; the saved data remains intact. Scripture remains separate from context, prompts, and response records.
+
+### Local verification
+
+`npm test` uses Node's built-in test runner and file-backed SQLite (Node 24+); no test framework is installed. The repository accepts the small `LocalDatabase` interface so tests exercise the real schema, transactions, and queries, including a closed/reopened database. Explicit `.ts` imports in this pure boundary allow Node to run TypeScript directly; Metro handles them normally.
+
+The web preview requires WASM support and COOP/COEP headers for [Expo SQLite's alpha web implementation](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/). `metro.config.js` configures these for development; any future web host would need equivalent headers. SQLite is dynamically imported at first use, which also avoids a development worker-bundling failure with an eager import. Web storage is browser-specific and is not a substitute for native Expo Go validation.
+
+The tab screen layout keeps inactive web tab content mounted but hidden, preventing keyboard focus from reaching covered controls. Native tab rendering is unchanged. The root layout supplies a static web document title for accessibility; it contains no private session data.
 
 ---
 
@@ -319,6 +343,8 @@ Do not encode product concepts using language that conflicts with PRODUCT.md.
 Faithfully Wired contains potentially sensitive personal and spiritual reflections.
 
 Privacy must influence architecture from the beginning.
+
+Milestone 3 stores personal writing only in the device's local SQLite database. It adds no network service, analytics, crash reporting, or cloud backup code. SQLite is **not application-level encryption**: this prototype relies on operating-system/device protections. Device backups, Expo Go's sandbox, app removal, browser storage eviction, and shared/unlocked devices have their own privacy and retention implications. Review storage encryption, backup policy, and privacy/deletion controls before production release. No encryption dependency is included in this milestone.
 
 Principles:
 

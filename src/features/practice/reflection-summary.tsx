@@ -43,7 +43,7 @@ export function ReflectionSummary({ steps, responses, capacityLabel }: Reflectio
       })}
 
       <AppText variant="supporting" tone="secondary">
-        Your responses aren’t saved yet. Take a screenshot now if you’d like to keep them.
+        Saved to History. Take a screenshot if you’d like a copy.
       </AppText>
     </View>
   );
