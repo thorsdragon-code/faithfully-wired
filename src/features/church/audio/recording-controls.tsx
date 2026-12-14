@@ -17,7 +17,7 @@ export const RecordingControls = memo(function RecordingControls({ sessionId, di
   const [settingsError, setSettingsError] = useState(false);
   const { availability, automatic } = useSpeechState();
   if (!controller) return <AppText variant="supporting" tone="secondary">{Platform.OS === 'ios'
-    ? 'Recording needs the installed Faithfully Wired app. You can write notes in Expo Go.'
+    ? 'This Expo Go version can’t run the microphone trial. You can still write notes.'
     : 'Record in the iOS or Android app. You can write notes here.'}</AppText>;
   const canProcess = !!controller.transcription && availability !== 'unsupported';
   const own = state.sessionId === sessionId;
@@ -34,7 +34,12 @@ export const RecordingControls = memo(function RecordingControls({ sessionId, di
   return <View style={styles.group}>
     {own && state.message && (state.phase === 'error' || state.phase === 'idle')
       ? <AppText tone="secondary">{state.message}</AppText> : null}
-    {denied ? <ActionButton label={state.canAskAgain ? 'Retry microphone access' : 'Check microphone access'}
+    {Platform.OS === 'ios' ? <>
+      <AppText variant="label">Short speech test</AppText>
+      <AppText variant="supporting" tone="secondary">Use synthetic speech only. Keep Expo Go open and unlocked. Stop before leaving. No audio or text uploads.</AppText>
+      {controller.transcription ? <SpeechSetup service={controller.transcription} /> : null}
+    </> : null}
+    {Platform.OS === 'ios' && !state.accessChecked && !denied ? <ActionButton label="Check microphone access" disabled={disabled} onPress={() => { void controller.checkPermission(sessionId, true); }} /> : denied ? <ActionButton label={state.canAskAgain ? 'Retry microphone access' : 'Check microphone access'}
       disabled={disabled} onPress={() => { void controller.checkPermission(sessionId, state.canAskAgain); }} />
       : <>
         <AppText variant="supporting" tone="secondary">
@@ -47,13 +52,13 @@ export const RecordingControls = memo(function RecordingControls({ sessionId, di
           onPress={() => controller.transcription?.setAutomatic(!automatic)} /> : null}
         <ActionButton label="Start Recording" disabled={disabled}
           onPress={() => { void controller.start(sessionId, canProcess && automatic); }} />
-        {controller.transcription && automatic ? <SpeechSetup service={controller.transcription} /> : null}
+
       </>}
     {settings ? <ActionButton label="Open device settings" variant="secondary" disabled={disabled} onPress={() => {
       setSettingsError(false);
       void Linking.openSettings().catch(() => setSettingsError(true));
     }} /> : null}
-    {settings && settingsError ? <AppText accessibilityRole="alert">Open Settings on your device and check permissions for Faithfully Wired.</AppText> : null}
+    {settings && settingsError ? <AppText accessibilityRole="alert">Open Settings on your device and check permissions for Expo Go.</AppText> : null}
   </View>;
 });
 

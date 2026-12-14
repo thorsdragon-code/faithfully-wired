@@ -3,10 +3,9 @@ export type TranscriptionStatus = 'queued' | 'ready' | 'empty' | 'failed';
 export type SermonRecording = {
   id: number; churchSessionId: number; createdAt: string; stoppedAt: string | null;
   durationMillis: number; relativeFilePath: string | null; mimeType: string;
-  fileSizeBytes: number | null; status: RecordingStatus; interruptionDetails: string | null;
-  transcriptionStatus: TranscriptionStatus | null;
+  fileSizeBytes: number | null; status: RecordingStatus; interruptionDetails: string | null; transcriptionStatus: TranscriptionStatus | null;
 };
-export type FileAvailability = { exists: boolean; size: number | null; uri: string | null };
+export type FileAvailability = { exists: boolean; size: number | null; uri: string | null; incomplete?: boolean; durationMillis?: number };
 export interface RecordingFiles {
   relativePath(uri: string): string;
   inspect(path: string | null): Promise<FileAvailability>;
@@ -14,10 +13,11 @@ export interface RecordingFiles {
   freeBytes(): number;
 }
 // 75 minutes at 64 kbit/s is about 36 MB before overhead. Leave room for finalization and writing.
-export function recordingHeadroom(bytes: number) {
+export function recordingHeadroom(bytes: number, previewWave = false) {
   if (!Number.isFinite(bytes) || bytes < 0) return 'unknown';
   if (bytes <= 10 * 1024 * 1024) return 'critical';
-  return bytes < 50 * 1024 * 1024 ? 'low' : 'normal';
+  // 75 minutes of 16 kHz mono 16-bit WAV takes 144 MB before overhead.
+  return bytes < (previewWave ? 160 : 50) * 1024 * 1024 ? 'low' : 'normal';
 }
 export type NativeRecordingState = {
   isRecording: boolean; durationMillis: number; mediaServicesDidReset?: boolean; inconsistent?: boolean;
@@ -34,8 +34,10 @@ export function recordingCompletion(currentUri: string | null, event: RecordingE
 export interface RecorderPort {
   permission(request: boolean): Promise<{ granted: boolean; canAskAgain: boolean }>;
   requestRecordingNotification?(): Promise<{ granted: boolean }>;
-  prepare(): Promise<string>;
-  record(): void;
+  previewWave?: boolean;
+  prepare(id: number): Promise<string>;
+  record(): void | Promise<void>;
+  cancelPendingStart?(): void;
   stop(): Promise<{ hasError: boolean }>;
   status(): NativeRecordingState;
   releaseSession(): Promise<void>;
@@ -49,6 +51,7 @@ export function recordingTime(milliseconds: number) {
 
 // Accept only Expo-generated audio files, never arbitrary paths or other private documents.
 export function validateRecordingPath(path: string) {
+  if (/^MicTests\/take-[1-9]\d*-\d{13}\.wav$/.test(path)) return path;
   if (!/^(?:Audio|ExpoAudio)\/recording-[a-f\d-]+\.m4a$/i.test(path)) throw new Error('Invalid recording path.');
   return path;
 }

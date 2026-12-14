@@ -18,13 +18,13 @@ export function SpeechSetup({ service }: { service: TranscriptionService }) {
   </>;
   if (availability === 'download') return <>
     <AppText tone="secondary" variant="supporting">
-      Download US English speech files from Apple before going offline. Audio stays on this iPhone.
+      Load the English speech model from your PC over local Wi-Fi (72 MB). Leave the app open.
     </AppText>
-    <ActionButton label="Download speech files" variant="secondary" onPress={() => void service.download()} />
+    <ActionButton label="Load speech model" variant="secondary" onPress={() => void service.download()} />
   </>;
   if (availability === 'unsupported') return <AppText tone="secondary">US English transcription is unavailable on this device. You can still record and write.</AppText>;
-  if (availability === 'downloading') return <AppText accessibilityLiveRegion="polite">Preparing US English speech files…</AppText>;
-  return null;
+  if (availability === 'downloading') return <AppText accessibilityLiveRegion="polite">Loading the local speech model…</AppText>;
+  return <AppText variant="supporting" tone="secondary">{availability === 'ready' ? 'English speech model ready.' : 'Checking speech model…'}</AppText>;
 }
 
 type Props = { item: SermonRecording; label: string; service: TranscriptionService; blocked: boolean };

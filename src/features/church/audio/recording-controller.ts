@@ -5,11 +5,11 @@ import { recordingHeadroom, type RecorderPort, type RecordingFiles, type SermonR
 export type CapturePhase = 'idle' | 'checking' | 'requesting' | 'preparing' | 'recording' | 'stopping' | 'saved' | 'interrupted' | 'error';
 export type CaptureSnapshot = {
   phase: CapturePhase; sessionId: number | null; durationMillis: number; message: string | null;
-  ready: boolean; permissionDenied: boolean; canAskAgain: boolean; notificationDenied: boolean;
+  ready: boolean; accessChecked: boolean; permissionDenied: boolean; canAskAgain: boolean; notificationDenied: boolean;
   needsRetry: boolean; stopped: boolean; revision: number;
 };
 export const idleCapture: CaptureSnapshot = { phase: 'idle', sessionId: null, durationMillis: 0, message: null,
-  ready: false, permissionDenied: false, canAskAgain: true, notificationDenied: false, needsRetry: false,
+  ready: false, accessChecked: false, permissionDenied: false, canAskAgain: true, notificationDenied: false, needsRetry: false,
   stopped: true, revision: 0 };
 export const lowSpaceMessage = 'Low storage. A long recording may be cut short.';
 export const unknownSpaceMessage = 'Can’t check free storage.';
@@ -26,8 +26,8 @@ export function recordingAnnouncement(previous: CaptureSnapshot, next: CaptureSn
 }
 
 // The controller owns the native recorder across routes. Only Start can call record().
-export function createRecordingController(port: RecorderPort, files: RecordingFiles, repository: RecordingRepository,
-  transcription: TranscriptionService | null = null) {
+export function createRecordingController(port: RecorderPort, files: RecordingFiles, repository: RecordingRepository, transcription: TranscriptionService | null = null) {
+  let automatic = false;
   let state = idleCapture;
   let active: SermonRecording | null = null;
   let operation = false;
@@ -38,7 +38,6 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
   let pendingResult: FinishResult | null = null;
   let lastCheckpoint = 0;
   let checkpointPending = false;
-  let automatic = false;
   const listeners = new Set<() => void>();
   const players = new Set<() => void>();
   const publish = (next: Partial<CaptureSnapshot>) => { state = { ...state, ...next }; listeners.forEach((fn) => fn()); };
@@ -47,7 +46,7 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
   const ownsSession = (id: number) => active?.churchSessionId === id || (!!starting && state.sessionId === id);
   const releaseOperation = () => { operation = false; publish({}); };
   function headroom() {
-    try { return recordingHeadroom(files.freeBytes()); }
+    try { return recordingHeadroom(files.freeBytes(), port.previewWave); }
     catch { return 'unknown'; }
   }
 
@@ -77,11 +76,11 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
       if (!pendingResult) {
         const found = await files.inspect(active.relativeFilePath);
         const available = found.exists && (found.size ?? 0) > 0;
-        pendingResult = { durationMillis: state.durationMillis, fileSizeBytes: found.size,
+        if (found.incomplete) interruption ??= 'file-unconfirmed';
+        pendingResult = { durationMillis: found.durationMillis ?? state.durationMillis, fileSizeBytes: found.size,
           status: available ? interruption ? 'interrupted' : 'saved' : 'unavailable',
           details: interruption ?? (available ? null : 'file-unavailable') };
       }
-      // Persist intent with the saved segment. Stop and closing a visit never wait for speech.
       await repository.finish(active.id, pendingResult, automatic);
       const saved = pendingResult.status === 'saved';
       const message = saved ? 'Recording stopped. Audio saved in Church Journal.'
@@ -107,6 +106,7 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
   async function cancelStart() {
     if (!cancelled) {
       cancelled = true;
+      try { port.cancelPendingStart?.(); } catch { /* finalize verifies native status and retries Stop. */ }
       publish({ phase: 'stopping', message: null });
     }
     await starting;
@@ -141,7 +141,7 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
         } else {
           const found = await files.inspect(record.relativeFilePath);
           await repository.finish(record.id, { status: found.exists && (found.size ?? 0) > 0 ? 'interrupted' : 'unavailable',
-            durationMillis: record.durationMillis, fileSizeBytes: found.size, details: 'app-restarted-finalization-unknown' });
+            durationMillis: found.durationMillis ?? record.durationMillis, fileSizeBytes: found.size, details: 'app-restarted-finalization-unknown' });
           recovered = record;
         }
       }
@@ -160,7 +160,7 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
     return permission;
   }
   function denied(canAskAgain: boolean) {
-    publish({ phase: 'idle', permissionDenied: true, canAskAgain, stopped: true,
+    publish({ phase: 'idle', accessChecked: false, permissionDenied: true, canAskAgain, stopped: true,
       message: 'Microphone access is off. You can still write notes.' });
   }
 
@@ -172,7 +172,7 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
     try {
       const permission = await microphone(request);
       if (!permission.granted) denied(permission.canAskAgain);
-      else publish({ phase: 'idle', permissionDenied: false, message: 'Microphone access is on. Recording hasn’t started.' });
+      else publish({ phase: 'idle', accessChecked: true, permissionDenied: false, message: 'Microphone access is on. Recording hasn’t started.' });
       return permission.granted;
     } catch {
       publish({ phase: 'error', message: 'Couldn’t check microphone access. You can still write notes.' });
@@ -183,7 +183,7 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
   async function begin(sessionId: number) {
     try {
       if (cancelled) return false;
-      const permission = await microphone(true);
+      const permission = await microphone(!port.previewWave);
       if (cancelled) return false;
       if (!permission.granted) { denied(permission.canAskAgain); return false; }
       const space = headroom();
@@ -204,14 +204,15 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
       publish({ phase: 'preparing' });
       active = await repository.create(sessionId);
       if (!cancelled) {
-        const path = files.relativePath(await port.prepare());
+        const path = files.relativePath(await port.prepare(active.id));
         // Retain the path even if canceled during preparation. Preserve any partial file.
         await repository.attach(active.id, path);
         active = { ...active, relativeFilePath: path };
         if (!cancelled && !interruption) await repository.started(active.id);
       }
       if (!cancelled && !interruption) {
-        port.record();
+        const capture = port.record();
+        if (capture) await capture;
         const native = port.status();
         if (!native.isRecording || native.inconsistent || native.mediaServicesDidReset) throw new Error('Recorder did not start.');
         if (!cancelled && !interruption) {
@@ -253,7 +254,7 @@ export function createRecordingController(port: RecorderPort, files: RecordingFi
       const native = port.status();
       publish({ durationMillis: Math.max(state.durationMillis, native.durationMillis) });
       if (!native.isRecording || native.inconsistent || native.mediaServicesDidReset) { await stop('system-interruption'); return; }
-      if (!checkpointPending && state.durationMillis - lastCheckpoint >= 30_000) {
+      if (!checkpointPending && state.durationMillis - lastCheckpoint >= (port.previewWave ? 5000 : 30_000)) {
         const id = active.id;
         const duration = state.durationMillis;
         const space = headroom();

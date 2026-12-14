@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Screen } from '@/components/screen';
@@ -14,19 +14,14 @@ export function SettingsScreen() {
     </View>
     <View style={styles.section}>
       <AppText variant="brand" accessibilityRole="header">Microphone access</AppText>
-      <AppText>Recording is optional on iOS and Android. Change microphone access in your device settings. Android may also ask to show the recording notification. You can always take notes.</AppText>
-      <AppText>Leaving Church Mode or locking the screen can keep recording. Use Stop Recording before private conversations.</AppText>
+      <AppText>This trial has a separate local journal. Use only synthetic speech in a quiet, consented space. Allow microphone access for Expo Go in iPhone Settings. You can always take notes.</AppText>
+      <AppText>Keep Expo Go in front and the screen unlocked. Stop before changing apps. Use synthetic speech only. The test uses a WAV file and a local Whisper Tiny English model. Recognition may make mistakes. Draft notes are excerpts. Use short clips and keep the app open.</AppText>
     </View>
     <View style={styles.section}>
       <AppText variant="brand" accessibilityRole="header">Delete one recording</AppText>
       <AppText>In Church → Church Journal, open the visit, choose Delete Recording and confirm. This removes that file from the app. Copies in backups may remain.</AppText>
-      <AppText>Your notes and other recordings stay. You can edit writing, but the app can’t delete whole visits, journal entries or practice records.</AppText>
+      <AppText>Your saved transcript, draft notes, writing and other recordings stay. You can delete automatic text separately. You can edit writing, but the app can’t delete whole visits, journal entries or practice records.</AppText>
     </View>
-    {Platform.OS === 'ios' ? <View style={styles.section}>
-      <AppText variant="brand" accessibilityRole="header">On-device transcription</AppText>
-      <AppText>In the installed app on supported iPhones, you can download US English speech files from Apple. After Stop, the app can transcribe saved audio and select excerpts on this phone. The app never uploads your recordings or text.</AppText>
-      <AppText>Turn off automatic text before Start for audio only. Deleting audio keeps any saved text. You can delete the transcript and draft notes separately in Church Journal. Your own writing stays separate.</AppText>
-    </View> : null}
   </Screen>;
 }
 

@@ -1,3 +1,19 @@
+# Faithfully Wired · iPhone speech trial
+
+This isolated Expo Go test uses a separate journal, a foreground WAV recorder and local English speech recognition. Use only short synthetic clips with the phone unlocked and Expo Go in front. Follow the [setup, verification and troubleshooting guide](docs/LOCAL_SPEECH_TEST.md). Keep the installed app on [main](https://github.com/thorsdragon-code/faithfully-wired/tree/main).
+
+After cloning this branch, use Node 24, npm and the system tar utility. The first setup downloads public dependencies and checks the model page against the version used in the original trial.
+
+```powershell
+npm ci
+node scripts/prepare-speech-model.mjs
+npx expo start --go --offline --port 8084
+```
+
+The development server supplies the model to the phone over local Wi-Fi. The speech feature processes the clip on the device and selects verbatim excerpts. Do not rely on this experiment for full-service recording or locked-screen use.
+
+---
+
 # Welcome to your Expo app 👋
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).

@@ -33,7 +33,7 @@ export function createRecordingRepository(access: DatabaseAccess) {
     attach(id: number, path: string): Promise<void> {
       validateRecordingPath(path);
       return access(async (db) => {
-        const result = await db.runAsync("UPDATE church_sermon_recordings SET relative_file_path = ? WHERE id = ? AND status = 'preparing' AND relative_file_path IS NULL", path, id);
+        const result = await db.runAsync("UPDATE church_sermon_recordings SET relative_file_path = ?, mime_type = ? WHERE id = ? AND status = 'preparing' AND relative_file_path IS NULL", path, path.endsWith('.wav') ? 'audio/wav' : 'audio/mp4', id);
         if (!result.changes) throw new Error('Recording cannot be attached.');
       });
     },

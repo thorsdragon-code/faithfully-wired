@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Rebuilt with scripts/prepare-speech-model.mjs
+/assets/offline-english.html
