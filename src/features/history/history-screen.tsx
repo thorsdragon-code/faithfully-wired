@@ -44,7 +44,7 @@ export function HistoryScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <AppText variant="title" accessibilityRole="header">History</AppText>
-            <AppText tone="secondary">See when you’ve engaged with Faithfully Wired. Gaps are simply gaps—nothing resets.</AppText>
+            <AppText tone="secondary">Revisit a reflection or continue a session from Today’s Practice. Come back whenever you like.</AppText>
             {loading ? <AppText accessibilityLiveRegion="polite">Opening History…</AppText> : null}
             {error ? (
               <View style={styles.message}>
@@ -59,7 +59,7 @@ export function HistoryScreen() {
             <AppText variant="label">No saved practices yet.</AppText>
             <AppText tone="secondary">When you spend time in a practice, it will appear here.</AppText>
           </View>
-        ) : null}
+        ) : undefined}
         ItemSeparatorComponent={HistorySpacing}
         renderItem={({ item }) => <HistoryCard session={item} />}
       />

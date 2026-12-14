@@ -32,7 +32,18 @@
           "backgroundColor": "#F7F4EE"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Faithfully Wired to record sermon audio on this device when you choose Start Recording.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": true,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset",
+      "./plugins/with-explicit-recording.js"
     ],
     "experiments": {
       "typedRoutes": true,

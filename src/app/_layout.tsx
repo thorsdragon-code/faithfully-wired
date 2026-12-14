@@ -1,7 +1,9 @@
 import { Stack, ThemeProvider } from 'expo-router';
 import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { SermonAudioProvider } from '@/features/church/audio/audio-provider';
+import { RecordingIndicator } from '@/features/church/audio/recording-controls';
 
 import { navigationTheme } from '@/theme/navigation-theme';
 import { colors } from '@/theme/tokens';
@@ -13,7 +15,7 @@ export default function RootLayout() {
     <ThemeProvider value={navigationTheme}>
       {Platform.OS === 'web' ? <Head><title>Faithfully Wired</title></Head> : null}
       <StatusBar style="dark" animated={false} />
-      <Stack
+      <SermonAudioProvider><View style={styles.app}><RecordingIndicator /><Stack
         screenOptions={{
           headerShown: false,
           animation: 'none',
@@ -21,8 +23,8 @@ export default function RootLayout() {
         }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="practice" />
-        <Stack.Screen name="reflection" />
-      </Stack>
+      </Stack></View></SermonAudioProvider>
     </ThemeProvider>
   );
 }
+const styles = StyleSheet.create({ app: { flex: 1, backgroundColor: colors.background } });

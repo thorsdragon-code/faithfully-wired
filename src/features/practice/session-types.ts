@@ -26,6 +26,7 @@ export type SavedResponse = {
   originalText: string;
   text: string;
   revisionId: number | null;
+  pendingText: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -33,7 +34,7 @@ export type SavedResponse = {
 export type SessionDetail = {
   session: PracticeSession;
   responses: SavedResponse[];
-  followUp: string;
+  journalEntryId: number | null;
 };
 
 export function parseSessionId(value: unknown): number | null {

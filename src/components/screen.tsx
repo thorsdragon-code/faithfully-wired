@@ -1,30 +1,38 @@
-import type { PropsWithChildren, ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import type { PropsWithChildren, ReactNode, Ref } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, layout, spacing } from '@/theme/tokens';
 
 type ScreenProps = PropsWithChildren<{
+  scrollRef?: Ref<React.ComponentRef<typeof ScrollView>>;
   header?: ReactNode;
   includeBottomInset?: boolean;
   avoidKeyboard?: boolean;
 }>;
 
 export function Screen({
+  scrollRef,
   children,
   header,
   includeBottomInset = false,
   avoidKeyboard = false,
 }: ScreenProps) {
+  const { fontScale } = useWindowDimensions();
+  const scrollHeader = fontScale > 1.5;
+  const heading = header ? <View style={styles.header}>{header}</View> : null;
   const content = (
     <SafeAreaView
       edges={includeBottomInset ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
       style={styles.safeArea}>
-      {header ? <View style={styles.header}>{header}</View> : null}
+      {!scrollHeader ? heading : null}
       <ScrollView
+        ref={scrollRef}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        // React Native Web also considers tabbing to an off-screen field a scroll.
+        keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
         contentContainerStyle={styles.scrollContent}>
+        {scrollHeader ? heading : null}
         <View style={styles.content}>{children}</View>
       </ScrollView>
     </SafeAreaView>

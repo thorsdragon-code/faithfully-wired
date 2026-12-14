@@ -1,6 +1,9 @@
 import type { LocalDatabase } from './database.types.ts';
+import { migrateJournal } from './journal-migration.ts';
+import { migrateChurch } from './church-migration.ts';
+import { migrateRecordings } from './recording-migration.ts';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 6;
 
 export async function migrateDatabase(db: LocalDatabase) {
   await db.execAsync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
@@ -57,6 +60,16 @@ export async function migrateDatabase(db: LocalDatabase) {
         PRAGMA user_version = 1;
       `);
     }
-    // Future versions add ordered, non-destructive migrations here.
+    if (version < 2) await migrateJournal(db);
+    if (version < 3) await migrateChurch(db);
+    if (version < 4) await db.execAsync('ALTER TABLE church_sessions ADD COLUMN title TEXT; PRAGMA user_version = 4;');
+    if (version < 5) await migrateRecordings(db);
+    if (version < 6) await db.execAsync(`
+      ALTER TABLE church_sermon_recordings ADD COLUMN transcription_status TEXT
+        CHECK (transcription_status IN ('queued','ready','empty','failed'));
+      ALTER TABLE church_sermon_recordings ADD COLUMN transcript TEXT;
+      ALTER TABLE church_sermon_recordings ADD COLUMN automatic_notes TEXT;
+      PRAGMA user_version = 6;
+    `);
   });
 }

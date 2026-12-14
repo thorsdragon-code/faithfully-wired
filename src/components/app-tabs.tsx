@@ -4,12 +4,12 @@ import type { PropsWithChildren } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppTabBar } from '@/components/app-tab-bar';
+import { TabWritingBoundary } from '@/components/tab-writing-boundary';
 import { colors } from '@/theme/tokens';
 
 export default function AppTabs() {
   return (
-    <Tabs
-      initialRouteName="index"
+    <TabWritingBoundary><Tabs
       backBehavior="history"
       tabBar={(props) => <AppTabBar {...props} />}
       screenLayout={Platform.OS === 'web' ? ({ children }) => <WebTabScene>{children}</WebTabScene> : undefined}
@@ -19,11 +19,11 @@ export default function AppTabs() {
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="journal" options={{ title: 'Journal' }} />
-      <Tabs.Screen name="church" options={{ title: 'Church' }} />
-      <Tabs.Screen name="history" options={{ title: 'History' }} />
+      <Tabs.Screen name="(journal)" options={{ title: 'Journal' }} />
+      <Tabs.Screen name="(church)" options={{ title: 'Church' }} />
+      <Tabs.Screen name="(history)" options={{ title: 'History' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
-    </Tabs>
+    </Tabs></TabWritingBoundary>
   );
 }
 

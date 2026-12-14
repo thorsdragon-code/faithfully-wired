@@ -179,6 +179,8 @@ Avoid:
 
 Back behavior must be predictable.
 
+Keep one primary tab bar visible through ordinary list, detail, and editing screens, including Church stages. Only focused Today's Practice uses the full-screen layout, with an obvious exit. Nested screens keep their owning tab selected. Save current writing before switching tabs; the tab bar owns the bottom safe-area inset. Tab selection has both a selected accessibility state and a visible underline.
+
 ---
 
 # Screen Hierarchy
@@ -291,6 +293,7 @@ Allowed uses may include:
 - gentle screen transitions
 - subtle state changes
 - small confirmation animations
+- an explicitly started, optional Church breathing guide, with a text-only reduced-motion alternative
 
 Avoid:
 
@@ -413,6 +416,8 @@ Saving should be obvious and reliable.
 
 The user should never wonder whether an entry was saved.
 
+Entry headings offer a labeled Edit Title action. Titles remain optional; Save Title gives a readable confirmation and keeps canonical Scripture/session metadata separate. New Journal saves return to the list. Save Changes returns to the list or updated record with the primary tabs still visible.
+
 ---
 
 # Church Mode
@@ -430,17 +435,15 @@ Primary stages:
 
 During the sermon, visual distractions should be reduced further.
 
-The Sermon screen should emphasize only the current prompt and writing area.
+Sermon keeps one freeform field with “Write down anything you want to remember.” Large type adds a Write notes shortcut. Start Recording appears above the field on native devices. During capture the root banner owns the timer and the single persistent Stop action. The compact version prioritizes Mic on and Stop above the keyboard. Recording outcomes are announced once, without pulsing or live timer announcements. Controls for leaving or changing stages name continued recording. Stop and go to Fellowship is prominent before conversation.
 
-Initial prompts:
+On supported iPhones a labeled checkbox before Start controls local speech processing. Changing stages preserves the choice. Speech setup, progress and failures never block writing, Stop or close. Keep the transcript collapsed until requested. Distinguish automatic transcript, draft excerpts and personal writing by heading and explain that recognition errors can change meaning. Neither automatic text nor private writing belongs in a list preview. Deleting audio and deleting automatic text require distinct confirmations.
 
-> What is being said about God?
+Each stage starts at a focused heading, with Choose a stage and Leave for later nearby. Continue and Back keep their predictable order. Prepare leads with supports and shows selected items together. Arrive and Worship show the chosen supports, with a direct way to continue. Fellowship offers the exit line before any capacity choice. Decompress starts with quiet rest and Save and close. Optional sections open independently and keep responses when hidden.
 
-> What response is being called for?
+Arrive and Decompress reuse the same optional breathing guide. Motion starts only after an explicit action, never flashes, and stops on pause, stop, stage exit, screen exit, or backgrounding. Inhale/exhale text remains available without following the visual. Reduced motion uses text only. No sound, vibration, breath holding, countdown, or automatic stage advance is used.
 
-> What is one thing I want to remember?
-
-Users must be able to ignore prompts and simply type notes.
+Church Journal identifies visits by date and time, with an optional title and audio details. User writing stays separate from SOAP Journal. Play, Pause, time entry and Back 10 seconds supplement the adjustable timeline. Individual deletion explains what stays and asks for confirmation. Save Changes returns to the updated record. At large text sizes, headers can scroll with the content and the tab bar scrolls horizontally to leave room for writing.
 
 ---
 

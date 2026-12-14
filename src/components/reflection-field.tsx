@@ -1,20 +1,23 @@
-import { useState } from 'react';
+import { type Ref, useState } from 'react';
 import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { borders, colors, radii, spacing, typography } from '@/theme/tokens';
 
 type ReflectionFieldProps = {
+  inputRef?: Ref<React.ComponentRef<typeof TextInput>>;
   label: string;
   accessibilityLabel?: string;
   value: string;
   onChangeText: (value: string) => void;
   onBlur?: () => void;
   editable?: boolean;
+  lines?: number;
+  placeholder?: string;
 };
 
-export function ReflectionField({ label, accessibilityLabel = label, value, onChangeText,
-  onBlur, editable = true }: ReflectionFieldProps) {
+export function ReflectionField({ inputRef, label, accessibilityLabel = label, value, onChangeText,
+  onBlur, editable = true, lines = 4, placeholder = 'Write here if you’d like.' }: ReflectionFieldProps) {
   const [focused, setFocused] = useState(false);
   const { fontScale } = useWindowDimensions();
 
@@ -22,24 +25,25 @@ export function ReflectionField({ label, accessibilityLabel = label, value, onCh
     <View style={styles.field}>
       <AppText variant="supporting" tone="secondary">{label}</AppText>
       <TextInput
+        ref={inputRef}
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled: !editable }}
         allowFontScaling
-        multiline
+        multiline={lines !== 1}
         autoComplete="off"
         editable={editable}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); onBlur?.(); }}
-        placeholder="Write here if you’d like."
+        placeholder={placeholder}
         placeholderTextColor={colors.textSecondary}
         selectionColor={colors.accent}
         underlineColorAndroid={colors.transparent}
         style={[
           styles.input,
-          // Four scrollable lines grow with the system's text size.
-          { height: typography.body.lineHeight * fontScale * 4 + spacing.lg * 2 },
+          // Scrollable writing space grows with the system's text size.
+          { height: typography.body.lineHeight * fontScale * lines + spacing.lg * 2 },
           focused && styles.focused,
         ]}
       />

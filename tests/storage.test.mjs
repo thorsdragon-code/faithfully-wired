@@ -1,60 +1,17 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, rmdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 
-import { serializeDatabase } from '../src/lib/database/database.types.ts';
-import { migrateDatabase } from '../src/lib/database/schema.ts';
-import { createPracticeRepository } from '../src/lib/database/practice-repository.ts';
+import { migrateDatabase, SCHEMA_VERSION } from '../src/lib/database/schema.ts';
+import { fixture } from './database-fixture.mjs';
 import { CURRENT_PRACTICE_ID, getPracticeContent } from '../src/features/practice/practice-catalog.ts';
 import { parseSessionId } from '../src/features/practice/session-types.ts';
-
-// Real file-backed SQLite, with the same small async surface used by Expo.
-async function fixture(t) {
-  const directory = mkdtempSync(join(tmpdir(), 'faithfully-wired-test-'));
-  const path = join(directory, 'practice.db');
-  let connection;
-  let adapter;
-  function open() {
-    connection = new DatabaseSync(path);
-    adapter = {
-      async execAsync(sql) { connection.exec(sql); },
-      async runAsync(sql, ...params) {
-        const result = connection.prepare(sql).run(...params);
-        return { lastInsertRowId: Number(result.lastInsertRowid), changes: Number(result.changes) };
-      },
-      async getFirstAsync(sql, ...params) { return connection.prepare(sql).get(...params) ?? null; },
-      async getAllAsync(sql, ...params) { return connection.prepare(sql).all(...params); },
-      async withTransactionAsync(work) {
-        connection.exec('BEGIN');
-        try { await work(); connection.exec('COMMIT'); }
-        catch (error) { connection.exec('ROLLBACK'); throw error; }
-      },
-    };
-    return adapter;
-  }
-  await migrateDatabase(open());
-  t.after(() => {
-    connection.close();
-    // Remove only the known files inside this test's freshly-created temporary directory.
-    for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true });
-    rmdirSync(directory);
-  });
-  const access = serializeDatabase(async () => adapter);
-  return {
-    repository: createPracticeRepository(access), access,
-    async reopen() { connection.close(); await migrateDatabase(open()); },
-  };
-}
 
 test('schema initialization is repeatable and never resets a newer database', async (t) => {
   const { repository, access, reopen } = await fixture(t);
   const id = await repository.createSession('very-little');
   await reopen();
   assert.equal((await repository.getSession(id)).session.contentId, CURRENT_PRACTICE_ID);
-  await access((db) => db.execAsync('PRAGMA user_version = 2'));
+  await access((db) => db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION + 1}`));
   await assert.rejects(access(migrateDatabase), /newer version/);
   assert.equal((await repository.listSessions()).length, 1);
 });
@@ -144,15 +101,16 @@ test('deliberate edits append revisions, preserve exact originals and do not ver
 });
 
 test('follow-up is separately editable and preserves original practice metadata and responses', async (t) => {
-  const { repository, reopen } = await fixture(t);
+  const { repository, journal, reopen } = await fixture(t);
   const id = await repository.createSession('can-engage');
   await repository.saveSession(id, 'reflect', { reflect: 'Synthetic reflection' }, 'completed', 'chosen');
   const before = await repository.getSession(id);
-  await repository.saveFollowUp(id, 'First follow-up');
-  await repository.saveFollowUp(id, '  Revised follow-up\nExact whitespace  ');
+  const note = await journal.createFollowUp(before.journalEntryId);
+  await journal.saveFollowUp(note.entryId, note.id, 'First follow-up');
+  await journal.saveFollowUp(note.entryId, note.id, '  Revised follow-up\nExact whitespace  ');
   await reopen();
   const after = await repository.getSession(id);
-  assert.equal(after.followUp, '  Revised follow-up\nExact whitespace  ');
+  assert.equal((await journal.listFollowUps(before.journalEntryId))[0].text, '  Revised follow-up\nExact whitespace  ');
   assert.deepEqual(after.session, before.session);
   assert.deepEqual(after.responses, before.responses);
 });

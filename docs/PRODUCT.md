@@ -216,20 +216,35 @@ Avoid language such as:
 
 The journal is private and simple.
 
-Users should be able to create a freeform entry or optionally use structured prompts.
+Manually created entries use SOAP journaling, one section at a time.
 
-Initial structured format:
+The sequence is:
 
 - Scripture
 - Observation
 - Application
 - Prayer
 
-The structure is optional.
-
-A user must be able to ignore the framework and simply write.
+Every section is optional. An entry with writing in any number of sections is a valid record, and any entry may be revisited and expanded later. Entries are not labeled complete or incomplete.
 
 Journal design should prioritize writing over organization features.
+
+### Implemented local Journal (Milestone 4)
+
+A journal entry is allowed to keep growing after the moment in which it was created.
+
+- Journal opens with a concise SOAP explanation, one primary New Journal Entry action, and uniform entries newest first. Rows contain only the creation date and an optional title. There is no special Continue Writing treatment. Editing an older entry preserves its date and position; it does not move it above newer entries.
+- New Journal Entry opens directly at Scripture. SOAP shows Scripture, Observation, Application, and Prayer one section at a time, with Back/Next controls. Every field and the title are optional; moving between sections never requires a response. The manual-format choice has been removed.
+- SOAP's Scripture field is private user writing, not an app-provided or validated Bible quotation. No lookup, parsing, or translation selection is performed.
+- Writing saves automatically on this device. On a new entry's Prayer section, Save & Return to Journal saves all current writing and returns to the list. Reopened entries have Save Changes, which also saves and returns to Journal. Leaving at any section preserves writing without a Draft/Finished workflow or a warning about unanswered sections. An explicit Edit Title action lets users add, change, or remove an optional title; Save Title confirms the change and updates the heading and list without changing the entry's writing or creation date.
+- Existing prototype freeform entries retain their exact stored content and remain readable and editable in their original form. New freeform creation and freeform-to-SOAP conversion are removed. Existing writing is never automatically placed into Scripture or another SOAP field.
+- Every completed Today's Practice appears in Journal, including Finish here for today. Existing completed practices are included when upgrading from Milestone 3. Merely leaving a resumable practice does not create a Journal entry. A practice entry's default title is its Scripture reference, but changing its Journal title never changes the practice metadata.
+- Practice entries link to their original session and responses. Continuing to edit them preserves the original responses; History can still display those originals. Only entered responses are shown, without empty prompt sections or completion rankings.
+- Every entry supports multiple optional, dated follow-up reflections beneath its main writing. Follow-ups can be edited later without changing the original entry. Practice follow-ups are the same notes in History and Journal.
+
+History answers “What practice sessions have I done or left available to resume?” Journal answers “What have I written, prayed, reflected on, and continued thinking about?” Completed practices belong in both views. History remains session-oriented; Journal remains reflection-oriented. Returns remains an unresolved engagement concept, with no metric introduced here.
+
+All Journal data stays in the existing local SQLite database. This prototype relies on operating-system/device protections and does not provide independent database encryption. There is no synchronization, deletion, search, export, sharing, or AI processing in this milestone.
 
 The MVP does not need:
 
@@ -243,9 +258,13 @@ The MVP does not need:
 
 ## 5. Church Mode
 
-Church Mode helps reduce friction surrounding participation in a local church service.
+Church Mode helps Christians participate in gathered worship according to their actual capacity. It does not measure how successfully someone performed church.
 
-Initial stages:
+### Implemented local Church Mode (Milestone 5A)
+
+Opening Church creates nothing. Begin Church Mode starts a visit at Prepare. Open Sermon starts one at Sermon without requesting the microphone. The landing page identifies a resumable visit by date, time and stage, with separate new-visit actions and a way back to the recording owner. Older visits remain in Church Journal.
+
+One stage is shown at a time, in this predictable sequence:
 
 1. Prepare
 2. Arrive
@@ -256,45 +275,52 @@ Initial stages:
 
 ### Prepare
 
-May help the user remember practical preparation and anticipate the service.
+Practical supports come first. A reminder groups the ones chosen for this visit. Saving a personal option makes it reusable and offers a separate choice to use it now. New visits start with nothing selected. Historical labels stay intact. Sleep, preparation notes and adding an option are independent and optional. Sleep never drives suggestions.
 
 ### Arrive
 
-May provide simple transition support.
+“You can take a moment to settle in.” Continue to Worship is immediately available. Chosen supports appear when present. An optional breathing guide offers a gentle rhythm of approximately four seconds in and six seconds out, without breath holding. It begins only when requested and has Pause and Stop controls. Reduced motion uses text cues, and leaving the stage or backgrounding stops motion. Users may breathe at their own pace, skip it, or continue whenever they wish.
 
 ### Worship
 
-Should remain intentionally minimal and non-distracting.
+“Be present as you're able.” This stage has no questions, writing, timer, or tasks. Selected preparation supports appear quietly near the lower part of the content; no reminder appears when none were selected.
 
 ### Sermon
 
-Initial prompts:
+Sermon Notes provides one large, optional, freeform field with “Write down anything you want to remember.” It autosaves locally and supports references, statements, questions, or personal thoughts without parsing or reorganizing them.
 
-> What is being said about God?
+Only Start Recording can initiate capture. The app explains local microphone use and asks people to get permission and respect church policy and applicable law. Checking or retrying access and returning from device settings never initiate recording. Notes remain usable after denial. Android may need permission for its recording notification. The persistent Stop control follows the user across screens. Leave, stage changes and tab switches can keep recording. Stop and go to Fellowship ends capture before moving on. Stopping is independent of saving writing. The app keeps each segment separate and identifies interruptions without promising continuity.
 
-> What response is being called for?
+Church Journal offers playback on iOS and Android. The user chooses Play, Pause, a point on the timeline, a minute and second, or Back 10 seconds. Nothing plays on opening. Confirmed Delete Recording removes only the selected file. Notes, titles, the visit and other recordings stay. Files stay local. There is no automatic deletion or upload. Sustained capture requires physical-device testing. Web supports writing only.
 
-> What is one thing I want to remember?
-
-The purpose is not transcription.
-
-The purpose is helping a user remain oriented to the sermon.
+On supported installed iPhones, the recording control offers US English transcription and draft notes after Stop. The choice starts selected each app launch and stays visible before capture. People can turn it off before Start. Missing speech files require an explicit download. The app can record without them. Recognition runs on this device and may miss or change words. Up to six draft notes quote the automatic transcript verbatim. They may omit context. Check the recording before relying on a phrase. The app never interprets a passage, supplies new teaching or edits the user's words. Church Journal keeps automatic text with its recording and allows separate confirmation to delete that text.
 
 ### Fellowship
 
-Future versions may provide optional social supports.
-
-The MVP should keep this minimal.
+A polite exit line is available immediately. Joining, starting and ending examples are optional at every capacity. Very little, I can engage and I want to go deeper remain independent of sleep, Today’s Practice and post-service state. Writing is optional. Staying and leaving are both valid choices.
 
 ### Decompress
 
-Allows the user to intentionally end Church Mode and transition away from the service.
+Quiet rest is enough. Save and close is available immediately. Breathing, a check-in, reflection and personal decompression supports open independently. Closing a section preserves what the user entered. No debrief, diagnosis or causal inference is involved.
 
-This should not require reflection or journaling.
+### Saving, revisiting, and Church Journal
+
+- Notes, check-ins, supports, and the current stage save locally. Back/Continue and Choose a stage allow revisiting or skipping without required answers, percentages, or stage-completion tracking.
+- Leave for later keeps a visit resumable. Save and close stops any recording owned by the visit, waits for both saves and ends the visit. Church Journal then offers Open saved record for that visit, even when it is older.
+- Church Journal is separate from SOAP Journal and Practice History. Visits show date, time, optional title, availability to resume and an audio details count where relevant. Earlier visits are ordered newest first. No writing previews or claims about playback appear in this list.
+- Church Journal records offer Edit Title and Save Title. A personal title is optional and separate from the session date, check-ins, and notes. Without a title, the list uses the date and time and the detail heading uses Church Session.
+- Records show available sermon notes, preparation information, fellowship reflections, and after-church content verbatim, omitting empty sections. Edit Church session reuses the stages; Save Changes saves and returns to the updated record. Creation and end dates are preserved; edits update the modification time without reopening an ended session.
+- No session deletion, attendance metric, precise location or external transmission is introduced. Milestone 5B-1 permits confirmed deletion of an individual recording and uses Android's system recording notification for its microphone foreground service. No engagement or push notifications are added. Existing local-device privacy limitations apply to both writing and audio.
+
+### Future boundaries
+
+The approved extension to local recording covers only on-device sermon transcription and automatic excerpts. Prior visits and interrupted captures require a separate request for transcription. The app makes no observations or inferences about personal patterns. Milestone 5C remains out of scope.
 
 ---
 
 # Navigation
+
+Settings explains local storage, device protection, possible OS backups, uninstall risk, microphone access and individual audio deletion. It makes no promise of app-level encryption, complete erasure or cloud recovery.
 
 The initial app should remain simple.
 
@@ -310,9 +336,11 @@ History is the navigation and screen label. Returns remains the product concept 
 
 In Milestone 3, History records device-local practice sessions, newest first. It records engagement; it does not grade it. Finishing at any point creates the same kind of saved reflection. Leaving preserves a practice with a Continue action. Before beginning another practice, the user may resume the most recently active practice or start a new one; older practices remain stored.
 
-Saved reflection details show the passage reference, translation, capacity, and the user's own responses. A later follow-up note stays separate. Deliberately editing a saved response keeps its original available. There are no Returns counts, scores, streaks, missing-step labels, deletion controls, or synchronization in this milestone. The broader Returns concept remains unresolved and unchanged.
+Saved reflection details show the passage reference, translation, capacity, and the user's own responses. Later follow-up reflections stay separate and are shared with Journal. Deliberately editing a saved response keeps its original available. There are no Returns counts, scores, streaks, missing-step labels, deletion controls, or synchronization in this milestone. The broader Returns concept remains unresolved and unchanged.
 
 Navigation should be recognizable and predictable.
+
+One primary tab bar stays visible while browsing or editing Journal, Church Journal, Church stages, and History records. Switching tabs waits for current writing to save and preserves the nested navigation position where practical. Today's Practice remains a focused screen with a clear Leave/Return Home action. Explicit Journal saves return directly to Journal; Church session edits return to their record. No repeated Back sequence is needed to recover the tabs.
 
 Do not add destinations unless they support an approved MVP requirement.
 
@@ -334,7 +362,7 @@ When notifications are introduced later:
 
 # Artificial Intelligence
 
-AI is not part of the initial MVP.
+Local speech recognition for optional sermon recordings is the sole approved machine learning use. Draft notes use sentence selection. No remote model service is involved.
 
 Do not add:
 
@@ -407,8 +435,8 @@ Do not implement the following without explicit approval:
 - advertisements
 - church administration software
 - full Bible-study software
-- sermon transcription
-- audio recording
+- cloud transcription or generative sermon interpretation
+- audio recording beyond the approved local sermon capture in Milestone 5B-1
 - pastoral counseling functionality
 - mental-health diagnosis or treatment
 - theological debate tools

@@ -4,7 +4,7 @@ import { AccessibilityInfo, Platform, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 
 export function PracticeHeading({ children }: { children: string }) {
-  const heading = useRef<View>(null);
+  const heading = useRef<React.ComponentRef<typeof View>>(null);
 
   useEffect(() => {
     // A new step starts at its heading, without opening the keyboard.

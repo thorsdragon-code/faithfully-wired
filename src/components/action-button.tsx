@@ -10,6 +10,7 @@ type ActionButtonProps = {
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'quiet';
   disabled?: boolean;
+  expanded?: boolean;
 };
 
 export function ActionButton({
@@ -18,6 +19,7 @@ export function ActionButton({
   onPress,
   variant = 'primary',
   disabled = false,
+  expanded,
 }: ActionButtonProps) {
   const [focused, setFocused] = useState(false);
   const primary = variant === 'primary';
@@ -26,7 +28,8 @@ export function ActionButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, expanded }}
+      aria-expanded={expanded}
       disabled={disabled}
       onPress={onPress}
       onFocus={() => setFocused(true)}
@@ -46,6 +49,7 @@ export function ActionButton({
 
 const styles = StyleSheet.create({
   button: {
+    maxWidth: '100%',
     minHeight: touchTargets.minimum,
     minWidth: touchTargets.minimum,
     paddingHorizontal: spacing.lg,
@@ -61,6 +65,6 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.pressed },
   primaryPressed: { backgroundColor: colors.text, borderColor: colors.text },
   focused: { outlineColor: colors.accent, outlineWidth: borders.strong, outlineOffset: spacing.xs },
-  label: { textAlign: 'center', flexShrink: 1 },
+  label: { textAlign: 'center', flexShrink: 1, minWidth: 0, maxWidth: '100%' },
   primaryLabel: { color: colors.onAccent },
 });
